@@ -173,22 +173,6 @@ const vimeo = {
   "id": "1239667506",
   "h": "3e0b888552"
  },
- "THIS26-013_A_prada_training-fw25": {
-  "id": "1239669548",
-  "h": "b685a59120"
- },
- "THIS26-013_B_prada_training-fw25": {
-  "id": "1239669580",
-  "h": "fef9dd0804"
- },
- "THIS26-013_C_prada_training-fw25": {
-  "id": "1239669581",
-  "h": "1df6833947"
- },
- "THIS26-013_D_prada_training-fw25": {
-  "id": "1239669603",
-  "h": "c59fbbbc79"
- },
  "THIS26-012_A_prada_making-of-bonnie_man": {
   "id": "1239667622",
   "h": "ee5f4c80df"

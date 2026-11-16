@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>diz · Private</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FAFAF7;--ink:#111110;--muted:#8C8C86;--line:#E2E1DB;--thumb:#EFEEE9;
+  --sans:'Archivo',-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;padding:24px 32px 32px}
+.eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.mono{font-family:var(--mono);font-size:12px;color:var(--muted)}
+header{display:flex;justify-content:space-between;align-items:baseline;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.wordmark{font-size:15px;letter-spacing:-.02em;font-weight:700;color:var(--ink);text-decoration:none}
+
+.intro{padding:48px 0 96px;display:flex;justify-content:space-between;align-items:baseline;gap:24px}
+.intro p{font-size:16px;max-width:520px}
+
+.project{padding-bottom:96px}
+.project .meta{display:flex;gap:24px;padding:12px 0;border-top:1px solid var(--line)}
+.project h2{font-size:40px;font-weight:400;line-height:1.05;padding:24px 0 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:24px}
+.item .frame{position:relative;aspect-ratio:16/9;background:var(--thumb)}
+.item iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity .3s}
+.item iframe.ready{opacity:1}
+.item .eyebrow{display:block;padding-top:8px}
+
+.locked{min-height:60vh;display:flex;align-items:center;justify-content:center;text-align:center}
+.locked .ph{font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--muted);display:block;padding-bottom:12px}
+footer{display:flex;justify-content:space-between;padding-top:16px;border-top:1px solid var(--line)}
+
+@media (max-width:820px){
+  body{padding:16px 16px 24px}
+  .intro{flex-direction:column;padding:24px 0 48px}
+  .project h2{font-size:26px;padding:16px 0 24px}
+  .grid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="wordmark" href="index.html">diz</a>
+  <span class="eyebrow">Private</span>
+</header>
+
+<main id="main">
+  <div class="locked" id="locked">
+    <div><span class="ph">diz</span><span class="eyebrow">This page is private</span></div>
+  </div>
+</main>
+
+<footer><span class="eyebrow">Not for distribution</span><span class="eyebrow">diz</span></footer>
+
+<script>
+// Pagina privata: i progetti sono cifrati (AES-GCM) e si leggono solo con la chiave
+// nel link, dopo "#k=". La parte dopo # non arriva mai al server.
+// Per aggiungere o togliere video: privato.mjs nei documenti del progetto.
+const PRIVATE = {"iv":"o0CCYVgFFQx7k4D_","ct":"QmKNRfuX99bh0vuikgGOvlbPRs_Jyy_R9OmF0gEJ7tPz9vLs3CHyoxYZA3sEqZx_tQHcb4II_fU788bkqrgnu3SJuCvQ_BshuqT86Zau6Gp0yA6giJkey6vEITxJkvcwr87pqewdeScoPnPrxlB4sywzm-eZVH_WddCFoKnL9QHwR2fRvfxgbHtyaNCzclZfxl7MKUJB8lRJVCHwPNttzH9FwLvXRMmazTa8trDT55kFmp4SsJzo5er8W6uyAI2vMtvL-tuUJXNxCqnLIeeNKczKv0rsM3dRJGtRLxUt-gsrNw97G7CS_rn65jmPnvUh_n_4apjtut3q6C9A4h3rc975otht2ZksZqft7KXSPLNMRGXHD9RLtJd11cX-MLlCrbp3DH5jBGKHiu0pYZ35XAI_aUL0hA3oNA"};
+
+(async function () {
+  const m = location.hash.match(/k=([A-Za-z0-9_-]+)/);
+  if (!m || !window.crypto || !crypto.subtle) return;
+  const dec = s => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  let list;
+  try {
+    const key = await crypto.subtle.importKey("raw", dec(m[1]), "AES-GCM", false, ["decrypt"]);
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: dec(PRIVATE.iv) }, key, dec(PRIVATE.ct));
+    list = JSON.parse(new TextDecoder().decode(pt));
+  } catch (e) { return; }               // chiave sbagliata: resta "This page is private"
+
+  const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt) n.textContent = txt; return n; };
+  const main = document.getElementById("main");
+  main.innerHTML = "";
+
+  const intro = el("section", "intro");
+  intro.append(el("p", "", "Internal material, shared privately. Please do not download, repost or forward."));
+  intro.append(el("span", "eyebrow", list.length + (list.length === 1 ? " project" : " projects")));
+  main.append(intro);
+
+  for (const p of list) {
+    const s = el("section", "project");
+    const meta = el("div", "meta");
+    meta.append(el("span", "eyebrow", p.brand), el("span", "mono", p.market), el("span", "mono", p.year),
+                el("span", "mono", String(p.videos.length).padStart(2, "0") + " films"));
+    s.append(meta, el("h2", "", p.title));
+    const grid = el("div", "grid");
+    for (const v of p.videos) {
+      const item = el("figure", "item"), fr = el("div", "frame"), f = document.createElement("iframe");
+      f.src = "https://player.vimeo.com/video/" + v.id + "?h=" + v.h + "&title=0&byline=0&portrait=0&dnt=1";
+      f.allow = "autoplay; fullscreen; picture-in-picture"; f.allowFullscreen = true; f.loading = "lazy";
+      f.title = p.title + " " + v.label;
+      f.onload = () => f.classList.add("ready");
+      fr.append(f); item.append(fr);
+      if (p.videos.length > 1) item.append(el("figcaption", "eyebrow", v.label));
+      grid.append(item);
+    }
+    s.append(grid); main.append(s);
+  }
+})();
+</script>
+</body>
+</html>
