@@ -146,9 +146,23 @@ const thumbOf = f => f && f.startsWith("vimeo:") && vx[f] ? vx[f].thumb : "";
 const pool = (FEATURED.length ? FEATURED.map(id => byId[id]) : data)
   .filter(r => r && r[5].some(f => !f.startsWith("vimeo:")));
 const hv = $("hv");
-let lastId = null, rotT = 0, fails = 0;
-hv.addEventListener("playing", () => { hv.classList.add("ready"); fails = 0; });
+hv.muted = true; hv.playsInline = true;   // iOS li vuole come proprieta, non solo come attributi
+let lastId = null, rotT = 0, fails = 0, autoplayNegato = false;
+
+// Il video si mostra appena c'e' un fotogramma, non quando parte: su iPhone
+// l'autoplay e' bloccato in risparmio energetico, e prima l'hero restava nero.
+const mostra = () => hv.classList.add("ready");
+hv.addEventListener("loadeddata", mostra);
+hv.addEventListener("playing", () => { mostra(); fails = 0; });
 hv.addEventListener("error", () => { if (++fails < 5) nextHero(); });
+
+// Se l'autoplay e' negato non si cambia piu progetto da soli: sarebbero
+// megabyte di rete per sostituire un fermo immagine con un altro.
+function programmaRotazione(){
+  clearTimeout(rotT);
+  if (ROTATE > 0 && !autoplayNegato && !matchMedia("(prefers-reduced-motion: reduce)").matches)
+    rotT = setTimeout(nextHero, ROTATE * 1000);
+}
 
 function nextHero(){
   if (!pool.length) return;
@@ -164,11 +178,11 @@ function nextHero(){
       $("h-brand").textContent = brand;
     $("h-title").textContent = title;
     $("h-meta").textContent = [brand, year, files.length > 1 ? pad(files.length) + " films" : ""].filter(Boolean).join(" \u00b7 ").toUpperCase();
-    hv.src = "video/" + f;                             // loop HD: la hero e grande
-    hv.play().catch(() => {});
+    hv.src = "video/" + f + "#t=0.1";                  // il fotogramma si dipinge anche senza partire
+    hv.load();                                         // iOS: dopo aver cambiato src ci vuole
+    hv.play().then(() => { autoplayNegato = false; programmaRotazione(); })
+             .catch(() => { autoplayNegato = true;  programmaRotazione(); });
   }, hv.src ? 300 : 0);
-  clearTimeout(rotT);
-  if (ROTATE > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches) rotT = setTimeout(nextHero, ROTATE * 1000);
 }
 nextHero();
 
