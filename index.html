@@ -103,6 +103,7 @@ footer{display:flex;justify-content:space-between;margin-top:96px;padding-top:12
 </footer>
 
 <script src="data.js"></script>
+<script src="colori.js" onerror="window.colori={}"></script>
 <script src="vimeo_extra.js" onerror="window.vimeoExtra={}"></script>
 <script>
 // ---------------- da modificare a mano ----------------
@@ -110,8 +111,21 @@ footer{display:flex;justify-content:space-between;margin-top:96px;padding-top:12
 const FEATURED = [];          // es. ["THIS26-024", "THIS25-007"]; vuoto = tutti
 // Ogni quanti secondi cambia il progetto in evidenza (0 = solo a ogni visita).
 const ROTATE = 8;
-// Progetti nella griglia, nell'ordine voluto. Vuoto = tutti, dal piu recente.
+// Progetti nella griglia, nell'ordine voluto. Se e' pieno vince su ORDINE.
 const SHOWCASE = [];
+// Come ordinare la griglia: "colore" oppure "data" (dal piu recente).
+const ORDINE = "colore";
+// Croma sotto la quale il colore e' rumore: quei progetti vanno in una fascia
+// propria, ordinata dal piu scuro al piu chiaro, prima di quelli colorati.
+const NEUTRO = 8;
+// Da quale tinta parte il giro dei colorati (20 = bruni e aranci, i piu numerosi).
+const TINTA_INIZIALE = 20;
+// true = neutri prima e poi il colore; false = prima il colore, neutri in coda.
+const NEUTRI_PRIMA = true;
+// Cover: quale file usare nella card al posto della prima variante.
+// Si riempie piu avanti, scegliendo a mano. Dopo averla cambiata, rigenerare
+// colori.js sul fotogramma giusto, altrimenti l'ordine non corrisponde piu.
+const COVER = {};             // es. "THIS26-024": "THIS26-024_prada_ss27_chisa.mp4"
 // ------------------------------------------------------
 
 const $ = id => document.getElementById(id);
@@ -155,7 +169,28 @@ function nextHero(){
 nextHero();
 
 // ---------- griglia ----------
-const rows = (SHOWCASE.length ? SHOWCASE.map(id => byId[id]) : data).filter(r => r && r[5].length);
+// Ordinamento per colore: due fasce. Prima i neutri (croma bassa, il cui colore
+// non e' affidabile) dal piu scuro al piu chiaro, poi i colorati lungo il giro
+// delle tinte a partire da TINTA_INIZIALE. Il risultato e' una sfumatura
+// continua invece di un mosaico casuale.
+const cx = (typeof colori !== "undefined" && colori) || {};
+function perColore(rows){
+  const neutri = [], pieni = [], senza = [];
+  rows.forEach(r => {
+    const c = cx[r[3]];
+    if (!c) senza.push(r);
+    else if (c.C < NEUTRO) neutri.push(r);
+    else pieni.push(r);
+  });
+  neutri.sort((a, b) => cx[a[3]].L - cx[b[3]].L);
+  const giro = r => (cx[r[3]].H - TINTA_INIZIALE + 360) % 360;
+  pieni.sort((a, b) => giro(a) - giro(b));
+  const ordinati = NEUTRI_PRIMA ? neutri.concat(pieni) : pieni.concat(neutri.slice().reverse());
+  return ordinati.concat(senza);        // senza colore misurato: in fondo, come stavano
+}
+
+let rows = (SHOWCASE.length ? SHOWCASE.map(id => byId[id]) : data).filter(r => r && r[5].length);
+if (!SHOWCASE.length && ORDINE === "colore") rows = perColore(rows);
 $("count").textContent = pad(rows.length) + " projects";
 const grid = $("grid");
 const cards = [];
@@ -164,14 +199,19 @@ rows.forEach(r => {
   const [market, brand, title, id, year, files] = r;
   const a = el("a", "card"); a.href = pageOf(r);
   const m = el("span", "m");
-  const t = thumbOf(files[0]);
-  if (t) m.style.backgroundImage = "url(" + t + ")"; else m.append(el("span", "ph", "diz"));
-  if (!files[0].startsWith("vimeo:")) {
+  const cover = COVER[id] && files.includes(COVER[id]) ? COVER[id] : files[0];
+  const t = thumbOf(cover);
+  // sfondo = colore del progetto: la sfumatura si legge anche prima che
+  // i video siano scaricati, e il riquadro non resta mai vuoto
+  const c = cx[id];
+  if (c) m.style.background = c.hex;
+  if (t) m.style.backgroundImage = "url(" + t + ")"; else if (!c) m.append(el("span", "ph", "diz"));
+  if (!cover.startsWith("vimeo:")) {
     const v = document.createElement("video");
     v.muted = true; v.loop = true; v.playsInline = true; v.preload = "none";
-    v.dataset.src = "video_sm/" + files[0];          // loop leggeri; se mancano, quelli HD
+    v.dataset.src = "video_sm/" + cover;          // loop leggeri; se mancano, quelli HD
     v.addEventListener("error", () => {
-      if (v.dataset.src.startsWith("video_sm/")) { v.dataset.src = "video/" + files[0]; v.src = v.dataset.src + "#t=0.1"; }
+      if (v.dataset.src.startsWith("video_sm/")) { v.dataset.src = "video/" + cover; v.src = v.dataset.src + "#t=0.1"; }
       else v.remove();
     });
     v.addEventListener("loadeddata", () => v.classList.add("ready"));
