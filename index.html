@@ -122,6 +122,10 @@ const NEUTRO = 8;
 const TINTA_INIZIALE = 20;
 // true = neutri prima e poi il colore; false = prima il colore, neutri in coda.
 const NEUTRI_PRIMA = true;
+// Progetti fissati in testa e in coda, nell'ordine scritto qui: escono dal
+// giro dei colori e restano dove li metti. Il resto si ordina da solo.
+const PRIMI  = ["THIS26-024"];   // SS27 Show Woman
+const ULTIMI = ["THIS26-019"];   // Sea Beyond
 // Cover: quale file usare nella card al posto della prima variante.
 // Si riempie piu avanti, scegliendo a mano. Dopo averla cambiata, rigenerare
 // colori.js sul fotogramma giusto, altrimenti l'ordine non corrisponde piu.
@@ -175,8 +179,10 @@ nextHero();
 // continua invece di un mosaico casuale.
 const cx = (typeof colori !== "undefined" && colori) || {};
 function perColore(rows){
+  const fisso = new Set([...PRIMI, ...ULTIMI]);
   const neutri = [], pieni = [], senza = [];
   rows.forEach(r => {
+    if (fisso.has(r[3])) return;        // i fissati non partecipano all'ordinamento
     const c = cx[r[3]];
     if (!c) senza.push(r);
     else if (c.C < NEUTRO) neutri.push(r);
@@ -185,8 +191,10 @@ function perColore(rows){
   neutri.sort((a, b) => cx[a[3]].L - cx[b[3]].L);
   const giro = r => (cx[r[3]].H - TINTA_INIZIALE + 360) % 360;
   pieni.sort((a, b) => giro(a) - giro(b));
-  const ordinati = NEUTRI_PRIMA ? neutri.concat(pieni) : pieni.concat(neutri.slice().reverse());
-  return ordinati.concat(senza);        // senza colore misurato: in fondo, come stavano
+  const mezzo = (NEUTRI_PRIMA ? neutri.concat(pieni) : pieni.concat(neutri.slice().reverse()))
+    .concat(senza);                     // senza colore misurato: in fondo al gruppo
+  const prendi = ids => ids.map(id => rows.find(r => r[3] === id)).filter(Boolean);
+  return prendi(PRIMI).concat(mezzo, prendi(ULTIMI));
 }
 
 let rows = (SHOWCASE.length ? SHOWCASE.map(id => byId[id]) : data).filter(r => r && r[5].length);
