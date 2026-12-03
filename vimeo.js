@@ -457,25 +457,9 @@ const vimeo = {
   "id": "1239666479",
   "h": "b51291e378"
  },
- "THIS25-031_A_linea-rossa_eyewear-tondi": {
-  "id": "1239666662",
-  "h": "e93d24d788"
- },
- "THIS25-031_B_linea-rossa_eyewear-tondi": {
-  "id": "1239666680",
-  "h": "cf3188b0d8"
- },
- "THIS25-031_C_linea-rossa_eyewear-tondi": {
-  "id": "1239666691",
-  "h": "89c9cf9295"
- },
  "THIS25-030_prada_grwm-somi": {
   "id": "1239667006",
   "h": "5af3587d6a"
- },
- "THIS25-029_prada_grwm-damson": {
-  "id": "1239666894",
-  "h": "632a6a57f2"
  },
  "THIS25-028_prada_grwm-sadie-sink": {
   "id": "1239666908",
@@ -588,10 +572,6 @@ const vimeo = {
  "THIS25-015_D_church-s_fw25-collateral": {
   "id": "1239666858",
   "h": "610cf30d31"
- },
- "THIS25-014_prada_making-of-shetland": {
-  "id": "1239667886",
-  "h": "89a68c9b9e"
  },
  "THIS25-013_A_miu-miu_met-gala": {
   "id": "1239667932",
@@ -732,10 +712,6 @@ const vimeo = {
  "THIS24-017_miu-miu_teaser-fw24": {
   "id": "1239668253",
   "h": "8d3ffa8ec9"
- },
- "THIS24-016_miu-miu_teaser-fw25": {
-  "id": "1239668271",
-  "h": "dcfefda9bc"
  },
  "THIS24-015_prada_making-of-buckle": {
   "id": "1239667677",
